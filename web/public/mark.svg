@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+ <linearGradient id="ink" x1="0" y1="0" x2=".92" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ac9aff"/><stop offset=".43" stop-color="#6644f0"/><stop offset="1" stop-color="#3722b6"/></linearGradient>
+ <linearGradient id="skyInk" x1="0" y1="1" x2=".6" y2=".04" gradientUnits="objectBoundingBox"><stop stop-color="#3f22b6"/><stop offset=".52" stop-color="#7760fa"/><stop offset=".98" stop-color="#b8adff"/></linearGradient>
+ <radialGradient id="core" cx=".25" cy=".2" r=".95"><stop stop-color="#d1c2ff"/><stop offset=".47" stop-color="#926af5"/><stop offset="1" stop-color="#4d2bd7"/></radialGradient>
+ <symbol id="brandMark" viewBox="0 0 100 100">
+  <g fill="none" stroke-width="10">
+   <ellipse cx="50" cy="50" rx="47" ry="19" transform="rotate(-43 50 50)" stroke="url(#ink)"/>
+   <ellipse cx="50" cy="50" rx="47" ry="19" transform="rotate(43 50 50)" stroke="url(#skyInk)"/>
+   <path d="M3 50a47 19 0 0 0 94 0" transform="rotate(-43 50 50)" stroke="url(#ink)"/>
+  </g>
+  <circle cx="50" cy="50" r="10" fill="url(#core)"/>
+ </symbol>
+ <linearGradient id="fade"><stop stop-color="#9984ed" stop-opacity="0"/><stop offset=".16" stop-color="#a892f8" stop-opacity=".30"/><stop offset=".42" stop-color="#a18cf7" stop-opacity=".04"/><stop offset=".58" stop-color="#a18cf7" stop-opacity=".04"/><stop offset=".84" stop-color="#a892f8" stop-opacity=".30"/><stop offset="1" stop-color="#9984ed" stop-opacity="0"/></linearGradient>
+</defs>
+<use href="#brandMark"/></svg>

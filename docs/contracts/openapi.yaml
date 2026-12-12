@@ -1,0 +1,1347 @@
+openapi: 3.1.0
+info:
+  title: Atoms Demo 工作台 API
+  version: 1.0.0
+  description: Atom Studio API。示例均为合成数据。写请求采用同源 UTF-8 JSON，最大 16 KiB。任务与版本由匿名浏览器身份隔离。
+servers:
+  - url: /
+security:
+  - visitorCookie: []
+paths:
+  /healthz:
+    get:
+      operationId: liveness
+      summary: 进程存活探针
+      security: []
+      responses:
+        '200':
+          description: 服务进程存活
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+  /readyz:
+    get:
+      operationId: readiness
+      summary: 数据库和配置就绪探针
+      security: []
+      responses:
+        '200':
+          description: 服务已就绪
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example:
+                status: ready
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/session:
+    post:
+      operationId: ensureSession
+      summary: 创建或复用匿名会话并读取剩余额度
+      security:
+        - visitorCookie: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRequest'
+            example: {}
+      responses:
+        '200':
+          description: 新建身份时下发 Cookie，续用时保留原过期时间。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            Set-Cookie:
+              schema:
+                type: string
+              description: 仅新身份，下发 __Host-atom_sid。Secure、HttpOnly、SameSite=Lax、Path=/，30 天固定期限。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+              example:
+                newVisitor: true
+                expiresAt: '2027-01-11T07:30:00Z'
+                generationEnabled: true
+                quota:
+                  remaining: 8
+                  resetsAt: '2026-12-12T16:00:00Z'
+                  lifetimeExhausted: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/BadMedia'
+        '429':
+          $ref: '#/components/responses/Limited'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/projects:
+    get:
+      operationId: listProjects
+      summary: 当前访客的项目摘要，按更新时间、ID 倒序
+      responses:
+        '200':
+          description: 空列表返回 items 空数组。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+              example:
+                items:
+                  - id: 00000000-0000-4000-8000-000000000011
+                    createRequestId: 00000000-0000-4000-8000-000000000030
+                    name: 计数器
+                    currentVersion: 1
+                    createdAt: '2026-12-12T07:30:00Z'
+                    updatedAt: '2026-12-12T07:30:24Z'
+        '401':
+          $ref: '#/components/responses/NoSession'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: createProject
+      summary: 幂等创建空项目
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProject'
+            example:
+              requestId: 00000000-0000-4000-8000-000000000030
+              name: 计数器
+      responses:
+        '200':
+          description: 同一请求，返回已存在项目的当前摘要。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+              example:
+                id: 00000000-0000-4000-8000-000000000011
+                createRequestId: 00000000-0000-4000-8000-000000000030
+                name: 计数器
+                currentVersion: 1
+                createdAt: '2026-12-12T07:30:00Z'
+                updatedAt: '2026-12-12T07:30:24Z'
+        '201':
+          description: 已创建
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+              example:
+                id: 00000000-0000-4000-8000-000000000011
+                createRequestId: 00000000-0000-4000-8000-000000000030
+                name: 计数器
+                currentVersion: 0
+                createdAt: '2026-12-12T07:30:00Z'
+                updatedAt: '2026-12-12T07:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoSession'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/BadMedia'
+        '429':
+          $ref: '#/components/responses/Limited'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/projects/{id}:
+    get:
+      operationId: getProject
+      summary: 项目详情、对话任务和版本摘要，不含 HTML
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 任务按发生顺序，版本号倒序。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+              example:
+                project:
+                  id: 00000000-0000-4000-8000-000000000011
+                  createRequestId: 00000000-0000-4000-8000-000000000030
+                  name: 计数器
+                  currentVersion: 1
+                  createdAt: '2026-12-12T07:30:00Z'
+                  updatedAt: '2026-12-12T07:30:24Z'
+                runs:
+                  - id: 00000000-0000-4000-8000-000000000021
+                    projectId: 00000000-0000-4000-8000-000000000011
+                    requestId: 00000000-0000-4000-8000-000000000031
+                    baseVersion: 0
+                    prompt: 做一个可点击累加的计数器。
+                    status: saved
+                    brief:
+                      action: build
+                      title: 计数器
+                      steps:
+                        - 添加初值为零的按钮
+                        - 点击时累加一次
+                      preserve: []
+                      message: 制作一个点击计数的单页工具。
+                    errorCode: null
+                    resultVersion: 1
+                    model: deepseek-flash
+                    modelCalls: 2
+                    inputTokens: 610
+                    outputTokens: 215
+                    createdAt: '2026-12-12T07:30:01Z'
+                    updatedAt: '2026-12-12T07:30:24Z'
+                    finishedAt: '2026-12-12T07:30:24Z'
+                versions:
+                  - projectId: 00000000-0000-4000-8000-000000000011
+                    number: 1
+                    requestId: 00000000-0000-4000-8000-000000000031
+                    parentNumber: null
+                    restoredFrom: null
+                    summary: 点击按钮即可增加计数。
+                    contentHash: 898ae11d3b778379684f73325d63eff8273b1824c32c96df99d386bf90e3eeaa
+                    createdAt: '2026-12-12T07:30:24Z'
+                activeRunId: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoSession'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/projects/{id}/runs:
+    post:
+      operationId: createRun
+      summary: 受理一次生成或追问
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRun'
+            example:
+              requestId: 00000000-0000-4000-8000-000000000031
+              baseVersion: 0
+              prompt: 做一个可点击累加的计数器。
+      responses:
+        '200':
+          description: 重放原请求，返回原任务的实际状态。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+              example:
+                id: 00000000-0000-4000-8000-000000000021
+                projectId: 00000000-0000-4000-8000-000000000011
+                requestId: 00000000-0000-4000-8000-000000000031
+                baseVersion: 0
+                prompt: 做一个可点击累加的计数器。
+                status: saved
+                brief:
+                  action: build
+                  title: 计数器
+                  steps:
+                    - 添加初值为零的按钮
+                    - 点击时累加一次
+                  preserve: []
+                  message: 制作一个点击计数的单页工具。
+                errorCode: null
+                resultVersion: 1
+                model: deepseek-flash
+                modelCalls: 2
+                inputTokens: 610
+                outputTokens: 215
+                createdAt: '2026-12-12T07:30:01Z'
+                updatedAt: '2026-12-12T07:30:24Z'
+                finishedAt: '2026-12-12T07:30:24Z'
+        '202':
+          description: 已受理，轮询响应中的 id。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+              example:
+                id: 00000000-0000-4000-8000-000000000021
+                projectId: 00000000-0000-4000-8000-000000000011
+                requestId: 00000000-0000-4000-8000-000000000031
+                baseVersion: 0
+                prompt: 做一个可点击累加的计数器。
+                status: accepted
+                brief: null
+                errorCode: null
+                resultVersion: null
+                model: deepseek-flash
+                modelCalls: 0
+                inputTokens: null
+                outputTokens: null
+                createdAt: '2026-12-12T07:30:01Z'
+                updatedAt: '2026-12-12T07:30:01Z'
+                finishedAt: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoSession'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/BadMedia'
+        '429':
+          $ref: '#/components/responses/Limited'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/projects/{id}/runs/{runId}:
+    get:
+      operationId: getRun
+      summary: 按任务 ID 读取进度与终态
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: 任务存在，失败也返回 200 并通过 status 和 errorCode 表达。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+              example:
+                id: 00000000-0000-4000-8000-000000000021
+                projectId: 00000000-0000-4000-8000-000000000011
+                requestId: 00000000-0000-4000-8000-000000000031
+                baseVersion: 0
+                prompt: 做一个可点击累加的计数器。
+                status: saved
+                brief:
+                  action: build
+                  title: 计数器
+                  steps:
+                    - 添加初值为零的按钮
+                    - 点击时累加一次
+                  preserve: []
+                  message: 制作一个点击计数的单页工具。
+                errorCode: null
+                resultVersion: 1
+                model: deepseek-flash
+                modelCalls: 2
+                inputTokens: 610
+                outputTokens: 215
+                createdAt: '2026-12-12T07:30:01Z'
+                updatedAt: '2026-12-12T07:30:24Z'
+                finishedAt: '2026-12-12T07:30:24Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoSession'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/projects/{id}/versions/{n}:
+    get:
+      operationId: getVersion
+      summary: 获取选定版本和可供预览与下载的源码
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/VersionNumber'
+      responses:
+        '200':
+          description: 返回同一版本的摘要和原始 HTML。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+              example:
+                projectId: 00000000-0000-4000-8000-000000000011
+                number: 1
+                requestId: 00000000-0000-4000-8000-000000000031
+                parentNumber: null
+                restoredFrom: null
+                summary: 点击按钮即可增加计数。
+                contentHash: 898ae11d3b778379684f73325d63eff8273b1824c32c96df99d386bf90e3eeaa
+                createdAt: '2026-12-12T07:30:24Z'
+                html: >-
+                  <!doctype html><html lang="zh"><head><meta
+                  charset="utf-8"><title>计数器</title></head><body><button
+                  onclick="this.textContent=Number(this.textContent)+1">0</button></body></html>
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoSession'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/projects/{id}/restore:
+    post:
+      operationId: restoreVersion
+      summary: 把更早的快照复制成新版本，保留已有历史
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Restore'
+            example:
+              requestId: 00000000-0000-4000-8000-000000000033
+              baseVersion: 2
+              targetVersion: 1
+      responses:
+        '200':
+          description: 同一请求，返回最初创建的快照摘要。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionSummary'
+              example:
+                projectId: 00000000-0000-4000-8000-000000000011
+                number: 3
+                requestId: 00000000-0000-4000-8000-000000000033
+                parentNumber: 2
+                restoredFrom: 1
+                summary: 恢复自 v1
+                contentHash: 898ae11d3b778379684f73325d63eff8273b1824c32c96df99d386bf90e3eeaa
+                createdAt: '2026-12-12T07:32:30Z'
+        '201':
+          description: 已创建恢复快照。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionSummary'
+              example:
+                projectId: 00000000-0000-4000-8000-000000000011
+                number: 3
+                requestId: 00000000-0000-4000-8000-000000000033
+                parentNumber: 2
+                restoredFrom: 1
+                summary: 恢复自 v1
+                contentHash: 898ae11d3b778379684f73325d63eff8273b1824c32c96df99d386bf90e3eeaa
+                createdAt: '2026-12-12T07:32:30Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoSession'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/BadMedia'
+        '429':
+          $ref: '#/components/responses/Limited'
+        '500':
+          $ref: '#/components/responses/Unexpected'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    visitorCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-atom_sid
+  headers:
+    RequestId:
+      description: 本次请求标识。有效的写请求使用客户端 requestId，其他情况由服务端生成。
+      required: true
+      schema:
+        type: string
+        format: uuid
+  parameters:
+    ProjectId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RunId:
+      in: path
+      name: runId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    VersionNumber:
+      in: path
+      name: 'n'
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+    Origin:
+      in: header
+      name: Origin
+      description: 浏览器发送，须匹配服务端设定的 APP_ORIGIN。
+      required: true
+      schema:
+        type: string
+        format: uri
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+    Readiness:
+      type: object
+      required:
+        - status
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+    SessionRequest:
+      type: object
+      additionalProperties: false
+      properties: {}
+    Session:
+      type: object
+      required:
+        - newVisitor
+        - expiresAt
+        - generationEnabled
+        - quota
+      additionalProperties: false
+      properties:
+        newVisitor:
+          type: boolean
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        generationEnabled:
+          type: boolean
+        quota:
+          type: object
+          required:
+            - remaining
+            - resetsAt
+            - lifetimeExhausted
+          additionalProperties: false
+          properties:
+            remaining:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            resetsAt:
+              type: string
+              format: date-time
+              pattern: Z$
+            lifetimeExhausted:
+              type: boolean
+    CreateProject:
+      type: object
+      required:
+        - requestId
+        - name
+      additionalProperties: false
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: \S
+    Project:
+      type: object
+      required:
+        - id
+        - createRequestId
+        - name
+        - currentVersion
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        createRequestId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: \S
+        currentVersion:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: Z$
+    ProjectList:
+      type: object
+      required:
+        - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+    ProjectDetail:
+      type: object
+      required:
+        - project
+        - runs
+        - versions
+        - activeRunId
+      additionalProperties: false
+      properties:
+        project:
+          $ref: '#/components/schemas/Project'
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Run'
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/VersionSummary'
+        activeRunId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+    CreateRun:
+      type: object
+      required:
+        - requestId
+        - baseVersion
+        - prompt
+      additionalProperties: false
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        baseVersion:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+    Brief:
+      type: object
+      required:
+        - action
+        - title
+        - steps
+        - preserve
+        - message
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+            - build
+            - clarify
+            - unsupported
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        steps:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 160
+            pattern: \S
+          maxItems: 6
+        preserve:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 160
+            pattern: \S
+          maxItems: 6
+        message:
+          type: string
+          minLength: 1
+          maxLength: 300
+          pattern: \S
+    RunStatus:
+      type: string
+      enum:
+        - accepted
+        - planning
+        - generating
+        - checking
+        - saved
+        - needs_input
+        - unsupported
+        - failed
+        - interrupted
+    RunErrorCode:
+      type: string
+      enum:
+        - MODEL_AUTH
+        - MODEL_BALANCE
+        - MODEL_RATE_LIMIT
+        - MODEL_TIMEOUT
+        - MODEL_UNAVAILABLE
+        - MODEL_EMPTY
+        - MODEL_TRUNCATED
+        - MODEL_INVALID
+        - INVALID_ARTIFACT
+        - SAVE_FAILED
+        - STALE_BASE
+        - RUN_EXPIRED
+        - INTERNAL
+    Run:
+      type: object
+      required:
+        - id
+        - projectId
+        - requestId
+        - baseVersion
+        - prompt
+        - status
+        - brief
+        - errorCode
+        - resultVersion
+        - model
+        - modelCalls
+        - inputTokens
+        - outputTokens
+        - createdAt
+        - updatedAt
+        - finishedAt
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        baseVersion:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        brief:
+          anyOf:
+            - $ref: '#/components/schemas/Brief'
+            - type: 'null'
+        errorCode:
+          anyOf:
+            - $ref: '#/components/schemas/RunErrorCode'
+            - type: 'null'
+        resultVersion:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 2147483647
+            - type: 'null'
+        model:
+          type: string
+          enum:
+            - deepseek-flash
+        modelCalls:
+          type: integer
+          minimum: 0
+          maximum: 2
+        inputTokens:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 2147483647
+            - type: 'null'
+        outputTokens:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 2147483647
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        finishedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: Z$
+            - type: 'null'
+      allOf:
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - accepted
+                  - planning
+                  - generating
+                  - checking
+          then:
+            type: object
+            properties:
+              finishedAt:
+                type: 'null'
+              resultVersion:
+                type: 'null'
+              errorCode:
+                type: 'null'
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - accepted
+                  - planning
+          then:
+            type: object
+            properties:
+              brief:
+                type: 'null'
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - accepted
+          then:
+            type: object
+            properties:
+              modelCalls:
+                const: 0
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - generating
+                  - checking
+                  - saved
+          then:
+            type: object
+            properties:
+              brief:
+                type: object
+                properties:
+                  action:
+                    const: build
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - saved
+                  - checking
+          then:
+            type: object
+            properties:
+              modelCalls:
+                const: 2
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - saved
+          then:
+            type: object
+            properties:
+              finishedAt:
+                not:
+                  type: 'null'
+              resultVersion:
+                not:
+                  type: 'null'
+              errorCode:
+                type: 'null'
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - needs_input
+          then:
+            type: object
+            properties:
+              finishedAt:
+                not:
+                  type: 'null'
+              resultVersion:
+                type: 'null'
+              errorCode:
+                type: 'null'
+              modelCalls:
+                const: 1
+              brief:
+                type: object
+                properties:
+                  action:
+                    const: clarify
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - unsupported
+          then:
+            type: object
+            properties:
+              finishedAt:
+                not:
+                  type: 'null'
+              resultVersion:
+                type: 'null'
+              errorCode:
+                type: 'null'
+              modelCalls:
+                const: 1
+              brief:
+                type: object
+                properties:
+                  action:
+                    const: unsupported
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - failed
+          then:
+            type: object
+            properties:
+              finishedAt:
+                not:
+                  type: 'null'
+              resultVersion:
+                type: 'null'
+              errorCode:
+                type: string
+                not:
+                  const: RUN_EXPIRED
+        - if:
+            type: object
+            properties:
+              status:
+                enum:
+                  - interrupted
+          then:
+            type: object
+            properties:
+              finishedAt:
+                not:
+                  type: 'null'
+              resultVersion:
+                type: 'null'
+              errorCode:
+                const: RUN_EXPIRED
+    VersionSummary:
+      type: object
+      required:
+        - projectId
+        - number
+        - requestId
+        - parentNumber
+        - restoredFrom
+        - summary
+        - contentHash
+        - createdAt
+      additionalProperties: false
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        requestId:
+          type: string
+          format: uuid
+        parentNumber:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 2147483647
+            - type: 'null'
+        restoredFrom:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 2147483647
+            - type: 'null'
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 240
+          pattern: \S
+        contentHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+    Version:
+      type: object
+      required:
+        - projectId
+        - number
+        - requestId
+        - parentNumber
+        - restoredFrom
+        - summary
+        - contentHash
+        - createdAt
+        - html
+      additionalProperties: false
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        requestId:
+          type: string
+          format: uuid
+        parentNumber:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 2147483647
+            - type: 'null'
+        restoredFrom:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 2147483647
+            - type: 'null'
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 240
+          pattern: \S
+        contentHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        html:
+          type: string
+          minLength: 1
+          maxLength: 49152
+          pattern: \S
+          description: 完整的单文件网页。另按 UTF-8 字节数限制至 49,152。
+    Restore:
+      type: object
+      required:
+        - requestId
+        - baseVersion
+        - targetVersion
+      additionalProperties: false
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        baseVersion:
+          type: integer
+          minimum: 2
+          maximum: 2147483647
+        targetVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_INPUT
+            - INVALID_TARGET
+            - SESSION_REQUIRED
+            - ORIGIN_DENIED
+            - GENERATION_DISABLED
+            - TOTAL_LIMIT
+            - NOT_FOUND
+            - IDEMPOTENCY_MISMATCH
+            - VERSION_CONFLICT
+            - PROJECT_BUSY
+            - PAYLOAD_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - DAILY_LIMIT
+            - TOO_MANY_REQUESTS
+            - SERVER_BUSY
+            - UNAVAILABLE
+            - INTERNAL
+        message:
+          type: string
+          minLength: 1
+          maxLength: 300
+          pattern: \S
+        requestId:
+          type: string
+          format: uuid
+  responses:
+    BadRequest:
+      description: 参数格式或取值无效。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_INPUT
+            message: 参数格式或取值无效。
+            requestId: 00000000-0000-4000-8000-000000000090
+    NoSession:
+      description: 访客会话失效，请重新进入。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: SESSION_REQUIRED
+            message: 访客会话失效，请重新进入。
+            requestId: 00000000-0000-4000-8000-000000000090
+    Forbidden:
+      description: 来源无效、暂停生成或演示总额度用尽。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: ORIGIN_DENIED
+            message: 请求来源不符合本站要求。
+            requestId: 00000000-0000-4000-8000-000000000090
+    Missing:
+      description: 找不到对应资源。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: NOT_FOUND
+            message: 找不到对应资源。
+            requestId: 00000000-0000-4000-8000-000000000090
+    Conflict:
+      description: 请求 ID、基准版本或进行中任务冲突。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: VERSION_CONFLICT
+            message: 版本已更新，请刷新后重试。
+            requestId: 00000000-0000-4000-8000-000000000090
+    TooLarge:
+      description: 请求体超过 16 KiB。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: PAYLOAD_TOO_LARGE
+            message: 请求体超过 16 KiB。
+            requestId: 00000000-0000-4000-8000-000000000090
+    BadMedia:
+      description: 请使用 application/json。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: UNSUPPORTED_MEDIA_TYPE
+            message: 请使用 application/json。
+            requestId: 00000000-0000-4000-8000-000000000090
+    Limited:
+      description: 触及限流，等待 Retry-After 指定的秒数。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        Retry-After:
+          description: 再次尝试前需等待的整数秒数。
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: TOO_MANY_REQUESTS
+            message: 操作过于频繁，请稍后重试。
+            requestId: 00000000-0000-4000-8000-000000000090
+    Unexpected:
+      description: 服务暂时出现异常。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INTERNAL
+            message: 服务暂时出现异常。
+            requestId: 00000000-0000-4000-8000-000000000090
+    Unavailable:
+      description: 服务尚未就绪。
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: UNAVAILABLE
+            message: 服务尚未就绪。
+            requestId: 00000000-0000-4000-8000-000000000090

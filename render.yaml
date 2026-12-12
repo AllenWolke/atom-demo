@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: atom-studio-demo
+    runtime: docker
+    region: singapore
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /readyz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: QUOTA_SALT
+        generateValue: true
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: GENERATION_ENABLED
+        value: "false"
+      - key: VISITOR_DAILY_LIMIT
+        value: "8"
+      - key: IP_DAILY_LIMIT
+        value: "24"
+      - key: GLOBAL_DAILY_LIMIT
+        value: "40"
+      - key: GLOBAL_TOTAL_LIMIT
+        value: "120"

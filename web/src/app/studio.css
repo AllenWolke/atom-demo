@@ -1,0 +1,197 @@
+.mobile-only {
+  display: none;
+}
+.home-content .notice {
+  margin: 14px 0;
+  text-align: left;
+}
+.menu {
+  min-width: 0;
+}
+.menu button {
+  min-width: 0;
+}
+.menu button small {
+  line-height: 1.5;
+}
+.menu span b {
+  line-height: 1.6;
+}
+dialog p + p {
+  margin-top: 10px;
+}
+.example-quote {
+  background: #f6f6fe;
+  padding: 14px;
+  border-radius: 10px;
+}
+.saver .spinner {
+  width: 12px;
+  height: 12px;
+}
+.agent-content .danger,
+.danger {
+  color: var(--bad);
+}
+.agent-content .call-detail {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.agent-content details {
+  overflow-wrap: anywhere;
+}
+.agent-content details li + li {
+  margin-top: 4px;
+}
+.agent-content .verify {
+  padding-left: 10px;
+  border-left: 2px solid #cbc4fc;
+}
+.thread > * {
+  flex-shrink: 0;
+}
+.empty-thread {
+  font-size: 14px;
+  color: var(--soft);
+  line-height: 1.6;
+}
+.warning-text {
+  line-height: 1.55;
+}
+.chat-bottom .warning-text {
+  margin: 0 0 8px;
+}
+.pane .waiting {
+  max-height: 100%;
+  overflow: auto;
+}
+.pane .waiting .row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pane .waiting .row button {
+  margin: 6px 0;
+}
+.pane {
+  min-width: 0;
+}
+#source {
+  width: 100%;
+  overflow: auto;
+  min-height: 0;
+  margin: 0;
+}
+.storagebar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-top: 1px solid var(--light);
+  background: #fcfcfe;
+  padding: 2px 11px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.storagebar span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.5;
+}
+.storagebar .ico {
+  width: 15px;
+  flex: none;
+}
+.storagebar button {
+  font-size: 12px;
+  white-space: nowrap;
+  flex: none;
+  min-height: 32px;
+  color: var(--accent);
+  padding: 4px 6px;
+  gap: 6px;
+}
+.storagebar button:last-child:not(:first-child) {
+  margin-left: auto;
+}
+.storagebar button[role="switch"] {
+  color: var(--ink);
+}
+.storagebar i {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  background: #8991a4;
+  border-radius: 12px;
+}
+.storagebar i:after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  top: 2px;
+  left: 2px;
+  border-radius: 50%;
+  background: #fff;
+}
+.storagebar button[aria-checked="true"] i {
+  background: var(--accent);
+}
+.storagebar button[aria-checked="true"] i:after {
+  left: 14px;
+}
+@media (max-width: 820px) {
+  .mobile-only {
+    display: inline-flex;
+  }
+  .storagebar {
+    padding: 4px 6px max(4px, env(safe-area-inset-bottom));
+    gap: 5px;
+    min-height: 40px;
+  }
+  .storagebar button {
+    min-height: 34px;
+  }
+  .workspace .pane-tools {
+    flex: none;
+  }
+  .mobile-nav .segment {
+    min-width: 0;
+  }
+  .pane .oldbar {
+    flex: none;
+  }
+}
+@media (max-width: 370px) {
+  .storagebar span {
+    font-size: 11px;
+  }
+  .oldbar button {
+    padding: 5px 9px;
+  }
+  .studioName .project-title {
+    max-width: 32vw;
+  }
+}
+@media (max-height: 620px) {
+  .chat-bottom .suggestEdit {
+    display: none;
+  }
+  .chat-bottom .notice {
+    max-height: 110px;
+    overflow: auto;
+  }
+  .storagebar {
+    padding-block: 1px;
+    min-height: 30px;
+  }
+  .storagebar button {
+    min-height: 28px;
+  }
+  .thread {
+    flex: 1;
+    min-height: 90px;
+  }
+}
