@@ -12,6 +12,8 @@ async function open(p: Page) {
 }
 async function submit(p: Page, text: string) {
   await input(p).fill(text)
+  // The session may be ready while the initial project list is still loading.
+  await expect(p.locator(".composer-foot .primary")).toBeEnabled()
   await input(p).press("Enter")
 }
 async function ready(p: Page, n = 1) {
@@ -59,6 +61,7 @@ test("early draft survives hydration and a slow session without a submission", a
   }
   const scripts = gate()
   const session = gate()
+  const projects = gate()
   let writes = 0
   p.on("request", (req) => {
     if (req.method() === "POST" && req.url().includes("/api/projects")) writes++
@@ -69,6 +72,10 @@ test("early draft survives hydration and a slow session without a submission", a
   })
   await p.route("**/api/session", async (route) => {
     await session.wait
+    await route.continue()
+  })
+  await p.route("**/api/projects", async (route) => {
+    if (route.request().method() === "GET") await projects.wait
     await route.continue()
   })
   const draft = "快速粘贴的需求\n保留空格和换行  "
@@ -87,11 +94,19 @@ test("early draft survives hydration and a slow session without a submission", a
     await sample.click()
     await button(p, "取消").click()
     await expect(input(p)).toHaveValue(draft)
+    session.open()
+    await expect(remaining(p)).toHaveText("8")
+    await expect(button(p, "生成应用")).toBeDisabled()
+    await expect(menu).toBeDisabled()
+    await input(p).press("Enter")
+    await expect(input(p)).toHaveValue(draft)
+    expect(writes).toBe(0)
   } finally {
     scripts.open()
     session.open()
+    projects.open()
   }
-  await expect(remaining(p)).toHaveText("8")
+  await expect(button(p, "生成应用")).toBeEnabled()
   await expect(input(p)).toHaveValue(draft)
   await menu.click()
   await expect(p.getByRole("dialog")).toContainText("这里还没有项目")
