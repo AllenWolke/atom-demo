@@ -2,7 +2,7 @@
 
 用自己的话描述一个小工具或单页网站，在浏览器里试用、追问修改、回看版本，再下载成一个可以离线打开的 HTML 文件。
 
-[打开 Atom Studio](https://atom-studio-demo.onrender.com) · [项目说明与实测结果](PROJECT.md) · [查看接口](docs/contracts/openapi.yaml) · [查看数据模型](docs/contracts/schema.sql)
+[打开 Atom Studio](https://atom-studio-demo.onrender.com) · [项目简要说明](PROJECT.md) · [AI 协作开发流程](docs/README.md) · [验收结果](docs/06-实测报告.md) · [与 Atoms 对照](docs/09-Atoms能力对照.md) · [查看接口](docs/contracts/openapi.yaml) · [查看数据模型](docs/contracts/schema.sql)
 
 **首次访问**　无需注册或登录。演示站使用 [Render Free](https://render.com/docs/free) 和 [Neon Free](https://neon.com/docs/introduction/scale-to-zero)。闲置后的首次访问请预留约 1 分钟，等待免费实例启动和数据库唤醒。页面显示可用次数后即可试用，平时无需等待。请使用虚构数据。
 
@@ -24,6 +24,12 @@
 | 单页交付 | 生成物包含 HTML、CSS 和原生 JavaScript。隔离预览限制网络与父页面访问。网站可交互、可下载。未提供作品独立云后端、真实支付、多用户协作、自动修复或暂停续写 |
 
 作品中输入的业务数据默认只存在于本次预览。支持记录的作品可以主动打开 **记在本机**，每版最多 32 KiB。记录只保存在当前浏览器，换版、恢复为新版或下载时不会带入这些数据。页面生成后仍需亲手验证业务口径。预览隔离不能保证下载后的文件安全，请仅运行可信内容。
+
+## 有哪些证据可以复查
+
+- 在[需求清单](docs/01-需求与交互.md#scope)和[方案冻结单](docs/00-方案冻结单.md)核对本期的 13 项功能、4 项运行保障和暂缓项。
+- [26 项工程与业务验收](docs/06-实测报告.md#baseline)将首次失败与复测分开。六个领域的 12 个代表样例首轮通过 10 个，修正后通过 36 组断言。详见[逐题复核](docs/evidence/作品复核.md)。
+- 追加的[小剧场选座](docs/06-实测报告.md#theatre)从短需求开始，验证澄清、改价、刷新和离线使用。案例中也记录了为什么正确的票价还不足以证明保存体验可靠。
 
 ## 从源码运行
 

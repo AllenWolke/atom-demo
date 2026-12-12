@@ -11,8 +11,24 @@
 .netrc
 .npmrc
 
-# Local design review and verification evidence
+# Publish reviewed guides, contracts and the prototype figures used in the guides.
 docs/*
+!docs/README.md
+!docs/0[0-8]-*.md
+!docs/09-Atoms能力对照.md
+!docs/evidence/
+docs/evidence/*
+!docs/evidence/作品复核.md
+!docs/prototype/
+docs/prototype/*
+!docs/prototype/create.png
+!docs/prototype/studio.png
+!docs/prototype/clarify.png
+!docs/prototype/history.png
+!docs/prototype/mobile-create.png
+!docs/prototype/mobile-list.png
+!docs/prototype/mobile-network.png
+!docs/prototype/mobile-studio.png
 !docs/contracts/
 docs/contracts/*
 !docs/contracts/openapi.yaml
