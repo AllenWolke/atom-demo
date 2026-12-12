@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -25,7 +26,44 @@ type deepSeek struct {
 }
 
 func NewDeepSeek(key string) generator {
-	return &deepSeek{client: &http.Client{Timeout: 112 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, key: key, endpoint: "https://api.deepseek.com/chat/completions"}
+	return &deepSeek{client: modelClient(), key: key, endpoint: "https://api.deepseek.com/chat/completions"}
+}
+
+func modelClient() *http.Client {
+	return &http.Client{Timeout: 112 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+// CheckModelAccess runs once on a cloud boot. It never submits a completion,
+// affects readiness, or records provider responses or credential material.
+func CheckModelAccess(ctx context.Context, key string) {
+	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	status, listed := listModels(ctx, modelClient(), key)
+	slog.Info("model access check", "httpStatus", status, "modelListed", listed, "formatOK", strings.HasPrefix(key, "sk-") && len(key) > 18 && !strings.ContainsAny(key, " \n\t\r"))
+}
+
+func listModels(ctx context.Context, client *http.Client, key string) (int, bool) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.deepseek.com/models", nil)
+	if err != nil {
+		return 0, false
+	}
+	req.Header.Set("Authorization", "Bearer "+key)
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusOK {
+		var models struct{ Data []struct{ ID string } }
+		if json.NewDecoder(io.LimitReader(resp.Body, 256*1024)).Decode(&models) == nil {
+			for _, m := range models.Data {
+				if m.ID == ModelID {
+					return resp.StatusCode, true
+				}
+			}
+		}
+	}
+	return resp.StatusCode, false
 }
 
 type completion struct {
@@ -69,6 +107,9 @@ func (m *deepSeek) call(ctx context.Context, sys string, input any, limit int, o
 		return u, modelError("MODEL_UNAVAILABLE")
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		slog.Warn("model request unsuccessful", "httpStatus", resp.StatusCode)
+	}
 	switch resp.StatusCode {
 	case 200:
 	case 401, 403:

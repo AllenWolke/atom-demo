@@ -3,6 +3,7 @@ package studio
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +13,35 @@ import (
 )
 
 const testHTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>记录</title><style>body{margin:20px}</style></head><body><button>试用</button><script>document.querySelector('button').onclick=()=>document.body.append('完成')</script></body></html>`
+
+type probeTransport func(*http.Request) (*http.Response, error)
+
+func (fn probeTransport) RoundTrip(r *http.Request) (*http.Response, error) { return fn(r) }
+
+func TestModelAccessProbe(t *testing.T) {
+	for _, tc := range []struct {
+		status int
+		body   string
+		listed bool
+	}{
+		{200, `{"data":[{"id":"other"},{"id":"` + ModelID + `"}]}`, true},
+		{200, `{"data":[{"id":"other"}]}`, false}, {200, "invalid", false},
+		{401, "invalid", false}, {403, "invalid", false}, {307, "redirect", false},
+	} {
+		c := modelClient()
+		count := 0
+		c.Transport = probeTransport(func(r *http.Request) (*http.Response, error) {
+			count++
+			if r.URL.String() != "https://api.deepseek.com/models" || r.Method != "GET" || r.Body != nil || r.Header.Get("Authorization") != "Bearer test" {
+				t.Fatal("unexpected probe request")
+			}
+			return &http.Response{StatusCode: tc.status, Header: http.Header{"Location": []string{"https://example.invalid/"}}, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
+		})
+		if code, listed := listModels(t.Context(), c, "test"); code != tc.status || listed != tc.listed || count != 1 {
+			t.Fatalf("probe status=%d listed=%t calls=%d", code, listed, count)
+		}
+	}
+}
 
 func goodBrief() Brief {
 	return Brief{Action: "build", Title: "测试作品", Message: "用文字添加一项。", Steps: []string{"输入文字", "点击添加后核对条数。"}, Preserve: []string{}}

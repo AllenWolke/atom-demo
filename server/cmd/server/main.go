@@ -37,6 +37,9 @@ func run() error {
 	app := studio.NewHTTP(root, db, studio.NewDeepSeek(cfg.Key))
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: app.Router(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 65 * time.Second, MaxHeaderBytes: 32 * 1024}
 	go db.Maintenance(root)
+	if cfg.Render && cfg.CanGenerate() {
+		go studio.CheckModelAccess(root, cfg.Key)
+	}
 	done := make(chan error, 1)
 	go func() { done <- srv.ListenAndServe() }()
 	slog.Info("studio starting", "port", cfg.Port, "generation", cfg.CanGenerate())
