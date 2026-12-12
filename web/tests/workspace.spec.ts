@@ -18,6 +18,19 @@ async function ready(p: Page, n = 1) {
   await expect(p.locator(".view-status")).toHaveText(`v${n} · 预览已加载`)
   await expect(frame(p).locator("h1")).toBeVisible()
 }
+async function confirmRestore(p: Page) {
+  const dialog = p.getByRole("dialog", { name: "恢复 v1？" })
+  const confirm = dialog.getByRole("button", { name: "确认恢复" })
+  await expect(confirm).toBeInViewport()
+  const [response] = await Promise.all([
+    p.waitForResponse("**/api/projects/*/restore", { timeout: 9000 }),
+    confirm.click(),
+  ])
+  expect(response.status()).toBe(201)
+  expect(await response.json()).toMatchObject({ number: 3, parentNumber: 2, restoredFrom: 1 })
+  await expect(dialog).toBeHidden()
+  await ready(p, 3)
+}
 async function add(p: Page, text: string) {
   const f = frame(p)
   await f.getByLabel("名称").fill(text)
@@ -32,6 +45,62 @@ async function noOverflow(p: Page) {
   ])
   expect(Math.max(widths[0], widths[1])).toBeLessThanOrEqual(widths[2])
 }
+
+test("early draft survives hydration and a slow session without a submission", async ({
+  page: p,
+}) => {
+  // Keep static HTML visible while the browser is still downloading the React chunks.
+  function gate() {
+    let open!: () => void
+    const wait = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    return { open, wait }
+  }
+  const scripts = gate()
+  const session = gate()
+  let writes = 0
+  p.on("request", (req) => {
+    if (req.method() === "POST" && req.url().includes("/api/projects")) writes++
+  })
+  await p.route("**/_next/static/**/*.js*", async (route) => {
+    await scripts.wait
+    await route.continue()
+  })
+  await p.route("**/api/session", async (route) => {
+    await session.wait
+    await route.continue()
+  })
+  const draft = "快速粘贴的需求\n保留空格和换行  "
+  const menu = button(p, "我的项目")
+  const sample = p.locator(".sample").first()
+  try {
+    await p.goto("/", { waitUntil: "commit" })
+    await input(p).fill(draft)
+    await expect(input(p)).toHaveValue(draft)
+    await expect.soft(menu).toBeDisabled({ timeout: 1200 })
+    await expect.soft(sample).toBeDisabled({ timeout: 1200 })
+    scripts.open()
+    await expect(sample).toBeEnabled()
+    await expect(input(p)).toHaveValue(draft)
+    await expect(menu).toBeDisabled()
+    await sample.click()
+    await button(p, "取消").click()
+    await expect(input(p)).toHaveValue(draft)
+  } finally {
+    scripts.open()
+    session.open()
+  }
+  await expect(remaining(p)).toHaveText("8")
+  await expect(input(p)).toHaveValue(draft)
+  await menu.click()
+  await expect(p.getByRole("dialog")).toContainText("这里还没有项目")
+  await p.keyboard.press("Escape")
+  await input(p).clear()
+  await sample.click()
+  await expect(input(p)).toHaveValue(/清单/)
+  expect(writes).toBe(0)
+})
 
 test("draft, examples, IME, quota, navigation and keyboard", async ({ page: p }) => {
   await open(p)
@@ -140,8 +209,7 @@ test("real stages, drafts, same frame, save, history, restore and offline downlo
   await expect(button(p, "恢复此版")).toBeFocused()
   await expect(p.locator(".saver")).toContainText("v2")
   await button(p, "恢复此版").click()
-  await button(p, "确认恢复").click()
-  await ready(p, 3)
+  await confirmRestore(p)
   await expect(frame(p).locator("li")).toHaveCount(0)
   await expect(remaining(p)).toHaveText("6")
   await button(p, "下载网页").click()
@@ -295,7 +363,10 @@ test("acknowledgement lost, tab closes, failed before receipt, manual retry", as
   await expect(q.locator(".thread .usertext")).toHaveCount(2)
 })
 
-test("network interruption during progress and stale version conflict", async ({ page: p, context }) => {
+test("network interruption during progress and stale version conflict", async ({
+  page: p,
+  context,
+}) => {
   await open(p)
   let requests = 0
   p.on("request", (r) => {
@@ -371,8 +442,7 @@ for (const [width, height] of [
     await expect(p.locator(".view-status")).toContainText("历史预览")
     await button(p, "恢复此版").click()
     await expect(button(p, "取消")).toBeFocused()
-    await button(p, "确认恢复").click()
-    await ready(p, 3)
+    await confirmRestore(p)
     await noOverflow(p)
     await expect(frame(p).locator("#value")).toBeInViewport()
     await button(p, "下载网页").click()

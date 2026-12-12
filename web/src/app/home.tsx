@@ -1,9 +1,22 @@
-import { useRef, useState } from "react"
+import { useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import type { ReactNode } from "react"
-import { ArrowUp, ChevronRight, FolderClosed, History, Info, ShieldCheck, Sparkles } from "lucide-react"
+import {
+  ArrowUp,
+  ChevronRight,
+  FolderClosed,
+  History,
+  Info,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react"
 import { type Project, type Session, disabledReason } from "./api"
 import { Confirm, Logo } from "./shared"
 import { Orbit, samples } from "./illustration"
+
+// The exported HTML can be visible before Next.js has attached the click handlers.
+const subscribe = () => () => {}
+const interactive = () => true
+const staticHTML = () => false
 
 export function focusInput() {
   requestAnimationFrame(() => {
@@ -36,6 +49,15 @@ export function Composer({
 }: ComposerProps) {
   const [attempt, setAttempt] = useState(false)
   const composing = useRef(false)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const adoptFirstDraft = useEffectEvent(() => {
+    // A paste into the static textarea predates React's change listener.
+    const typed = input.current?.value
+    if (home && !value && typed) update(typed)
+  })
+  useLayoutEffect(() => {
+    adoptFirstDraft()
+  }, [])
   const size = Array.from(value.trim()).length
   const message =
     size > 2000
@@ -68,6 +90,7 @@ export function Composer({
       <div className="composer">
         <textarea
           id="ask"
+          ref={input}
           rows={3}
           value={value}
           onChange={(e) => {
@@ -101,7 +124,7 @@ export function Composer({
           {message}
         </div>
         <div className="composer-foot">
-          <button className="quota" title="查看生成次数说明" onClick={quota}>
+          <button className="quota" title="查看生成次数说明" onClick={quota} disabled={!session}>
             <Sparkles className="ico" />
             可用 <strong>{session?.quota.remaining ?? "…"}</strong> 次 <Info className="ico" />
           </button>
@@ -134,6 +157,7 @@ export function Home({
 }) {
   const [work, setWork] = useState(false)
   const [replacement, setReplacement] = useState("")
+  const canPick = useSyncExternalStore(subscribe, interactive, staticHTML)
   const shown = work ? samples.slice(3) : samples.slice(0, 3)
   function pick(prompt: string) {
     if (
@@ -152,7 +176,7 @@ export function Home({
       <header className="top">
         <Logo home={focusInput} />
         <div className="row tools">
-          <button onClick={menu}>
+          <button onClick={menu} disabled={!composer.session || composer.locked}>
             <FolderClosed className="ico" />
             我的项目
           </button>
@@ -168,10 +192,10 @@ export function Home({
           <div className="exampleHead">
             <h2>选择示例后可以修改</h2>
             <div className="categories" role="group" aria-label="示例场景">
-              <button aria-pressed={!work} onClick={() => setWork(false)}>
+              <button aria-pressed={!work} onClick={() => setWork(false)} disabled={!canPick}>
                 日常
               </button>
-              <button aria-pressed={work} onClick={() => setWork(true)}>
+              <button aria-pressed={work} onClick={() => setWork(true)} disabled={!canPick}>
                 业务
               </button>
             </div>
@@ -180,6 +204,7 @@ export function Home({
             {shown.map((s) => (
               <button
                 key={s.title}
+                disabled={!canPick}
                 className={"sample" + (s.prompt === composer.value ? " chosen" : "")}
                 title={"填入" + s.title + "示例"}
                 onClick={() => pick(s.prompt)}

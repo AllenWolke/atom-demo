@@ -76,7 +76,9 @@ export TEST_DATABASE_URL="$DATABASE_URL"
 docker build -t atom-studio .
 ```
 
-端到端测试默认使用本机 Chrome，需空闲端口 8787。也可以在 `web` 目录运行 `npx playwright install chromium`，用 `PW_CHANNEL=chromium npm run test:e2e`。浏览器覆盖 14 条流程。其中四条只使用键盘，在桌面、390 与 320 像素窗口，以及临时浏览器配置的 200% 页面缩放下，依次验证澄清、生成、预览、追问、回看、恢复和异常返回。缩放检查断言实际设备像素比及可用宽度。若当前 Chromium 不支持该配置，测试会明确失败。
+端到端测试默认使用本机 Chrome，需空闲端口 8787。也可以在 `web` 目录运行 `npx playwright install chromium`，用 `PW_CHANNEL=chromium npm run test:e2e`。浏览器覆盖 15 条流程。其中一条推迟页面脚本和访客会话，检查首屏粘贴的文字、换行与末尾空格在初始化后是否仍在，并确认取消替换不会自动创建项目。另有四条只使用键盘，在桌面、390 与 320 像素窗口，以及临时浏览器配置的 200% 页面缩放下，依次验证澄清、生成、预览、追问、回看、恢复和异常返回。缩放检查断言实际设备像素比及可用宽度。若当前 Chromium 不支持该配置，测试会明确失败。
+
+改用本机 Edge 时，可以在 `web` 目录执行 `PW_CHANNEL=msedge npm run test:e2e`。两种浏览器共用测试端口，依次运行。恢复检查同时核对确认弹窗、HTTP 201、恢复来源、父版本与实际预览。
 
 浏览器测试通过 `go test` 启动独立的可控模型，覆盖接口契约、保存与版本、隔离、重复提交、断线、异常、键盘和窄屏。正式服务不含这个测试入口。不配置 `TEST_DATABASE_URL` 时 Go 仍会执行单元测试，数据库集成测试将跳过。
 
