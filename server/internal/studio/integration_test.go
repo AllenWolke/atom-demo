@@ -52,7 +52,7 @@ func isolatedStore(t *testing.T) *Store {
 	q := u.Query()
 	q.Set("search_path", schema)
 	u.RawQuery = q.Encode()
-	cfg := Config{DatabaseURL: u.String(), Key: "fake-for-tests-only", Salt: "local-tests-synthetic-salt", Enabled: true, Limits: Limits{8, 24, 40, 120}, Origin: testOrigin, StaticDir: "../../../web/out"}
+	cfg := Config{DatabaseURL: u.String(), Key: "fake-for-tests-only", Salt: "local-tests-synthetic-salt", Enabled: true, Limits: defaultLimits(), Origin: testOrigin, StaticDir: "../../../web/out"}
 	db, e := Open(ctx, cfg)
 	if e != nil {
 		t.Fatal(e)
@@ -144,7 +144,8 @@ func TestBrowserServer(t *testing.T) {
 	}
 	db := isolatedStore(t)
 	// This server is built only by go test. It has no live model or secrets.
-	db.cfg.Limits = Limits{8, 160, 180, 200}
+	// Browser tests share one IP. Keep the visitor limit identical to the service.
+	db.cfg.Limits.IP, db.cfg.Limits.Daily, db.cfg.Limits.Total = 160, 180, 200
 	ctx, cancel := signal.NotifyContext(t.Context(), os.Interrupt)
 	defer cancel()
 	h := NewHTTP(ctx, db, &fixture{slow: true})
@@ -231,7 +232,7 @@ func TestHTTPVersionIsolation(t *testing.T) {
 	c := &webClient{handler: h.Router()}
 	c.send(t, "GET", "/api/projects", nil, 401, nil)
 	s := c.session(t)
-	if !s.NewVisitor || !s.GenerationEnabled || s.Quota.Remaining != 8 || c.session(t).NewVisitor {
+	if !s.NewVisitor || !s.GenerationEnabled || s.Quota.Remaining != 16 || c.session(t).NewVisitor {
 		t.Fatal("invalid session")
 	}
 	p := c.project(t)
@@ -291,7 +292,7 @@ func TestHTTPVersionIsolation(t *testing.T) {
 	}
 	other.send(t, "POST", path+"/runs", CreateRun{uuid.NewString(), new(int), "test"}, 404, nil)
 	other.send(t, "POST", path+"/restore", op, 404, nil)
-	if c.session(t).Quota.Remaining != 6 || other.session(t).Quota.Remaining != 8 {
+	if c.session(t).Quota.Remaining != 14 || other.session(t).Quota.Remaining != 16 {
 		t.Fatal("wrong remaining")
 	}
 	// A new pool must reuse the migration and identities, including after generation is switched off.
@@ -303,7 +304,7 @@ func TestHTTPVersionIsolation(t *testing.T) {
 	}
 	defer again.Close()
 	c.handler = NewHTTP(t.Context(), again, &fixture{}).Router()
-	if s := c.session(t); s.Quota.Remaining != 6 || s.GenerationEnabled {
+	if s := c.session(t); s.Quota.Remaining != 14 || s.GenerationEnabled {
 		t.Fatal("reset after restart")
 	}
 	three := 3
@@ -311,9 +312,35 @@ func TestHTTPVersionIsolation(t *testing.T) {
 	c.send(t, "GET", path+"/versions/3", nil, 200, nil)
 	c.send(t, "POST", path+"/restore", Restore{uuid.NewString(), 3, 2}, 201, nil)
 	c.send(t, "POST", path+"/runs", CreateRun{r1.RequestID, new(int), r1.Prompt}, 200, nil)
-	if c.session(t).Quota.Remaining != 6 {
+	if c.session(t).Quota.Remaining != 14 {
 		t.Fatal("read-only operation charged")
 	}
+}
+
+func TestVisitorLimitUpgradeKeepsUsage(t *testing.T) {
+	db := isolatedStore(t)
+	next := db.cfg
+	db.cfg.Limits.Visitor = 8
+	h := NewHTTP(t.Context(), db, &fixture{})
+	c := &webClient{handler: h.Router()}
+	if c.session(t).Quota.Remaining != 8 {
+		t.Fatal("old visitor allowance")
+	}
+	p := c.project(t)
+	c.generate(t, h, p.ID, 0, "只解释")
+	if c.session(t).Quota.Remaining != 7 {
+		t.Fatal("first use")
+	}
+	reopened, err := Open(t.Context(), next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	c.handler = NewHTTP(t.Context(), reopened, &fixture{}).Router()
+	if s := c.session(t); s.NewVisitor || s.Quota.Remaining != 15 {
+		t.Fatal("new limit must preserve previously counted requests")
+	}
+	c.send(t, "GET", "/api/projects/"+p.ID, nil, 200, nil)
 }
 
 func TestTerminalStates(t *testing.T) {

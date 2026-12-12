@@ -146,7 +146,7 @@ func TestArtifactAndBriefBoundaries(t *testing.T) {
 	}
 }
 func TestQuotaKeysAndMidnight(t *testing.T) {
-	s := &Store{cfg: Config{Salt: "unit-local-only", Limits: Limits{8, 24, 40, 120}}}
+	s := &Store{cfg: Config{Salt: "unit-local-only", Limits: defaultLimits()}}
 	now := time.Date(2026, 1, 1, 15, 59, 59, 0, time.UTC)
 	a, reset := s.buckets(now, "visitor", "127.0.0.1")
 	b, _ := s.buckets(now.Add(time.Second), "visitor", "127.0.0.1")
@@ -154,6 +154,29 @@ func TestQuotaKeysAndMidnight(t *testing.T) {
 		t.Fatal("Beijing boundary")
 	}
 }
+func TestVisitorLimitConfiguration(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://test")
+	t.Setenv("QUOTA_SALT", "unit-synthetic-enough")
+	t.Setenv("APP_ORIGIN", "https://studio.example.com")
+	t.Setenv("PORT", "8080")
+	t.Setenv("GENERATION_ENABLED", "false")
+	for _, key := range []string{"VISITOR_DAILY_LIMIT", "IP_DAILY_LIMIT", "GLOBAL_DAILY_LIMIT", "GLOBAL_TOTAL_LIMIT"} {
+		t.Setenv(key, "")
+	}
+	config, err := LoadConfig()
+	if err != nil || config.Limits != (Limits{16, 24, 40, 120}) {
+		t.Fatalf("unexpected default limits: %+v (%v)", config.Limits, err)
+	}
+	t.Setenv("VISITOR_DAILY_LIMIT", "12")
+	if config, err = LoadConfig(); err != nil || config.Limits.Visitor != 12 {
+		t.Fatal("override ignored")
+	}
+	t.Setenv("VISITOR_DAILY_LIMIT", "0")
+	if _, err = LoadConfig(); err == nil {
+		t.Fatal("accepted invalid override")
+	}
+}
+
 func TestConfigSafety(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://test")
 	t.Setenv("QUOTA_SALT", "unit-synthetic-enough")

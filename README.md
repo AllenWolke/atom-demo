@@ -4,7 +4,7 @@
 
 [打开 Atom Studio](https://atom-studio-demo.onrender.com) · [项目说明与实测结果](PROJECT.md) · [查看接口](docs/contracts/openapi.yaml) · [查看数据模型](docs/contracts/schema.sql)
 
-演示站采用免费实例，休眠后的第一次打开可能需要约一分钟。生成额度有限，请先用不含个人信息的小需求试用。
+**首次访问**　无需注册或登录。演示站使用 [Render Free](https://render.com/docs/free) 和 [Neon Free](https://neon.com/docs/introduction/scale-to-zero)。闲置后的首次访问请预留约 1 分钟，等待免费实例启动和数据库唤醒。页面显示可用次数后即可试用，平时无需等待。请使用虚构数据。
 
 ## 试一试
 
@@ -61,7 +61,7 @@ export DEEPSEEK_API_KEY GENERATION_ENABLED=true
 | `APP_ORIGIN` | 浏览器的实际源，含协议和非默认端口。Render 可从 `RENDER_EXTERNAL_URL` 取得 |
 | `GENERATION_ENABLED`、`DEEPSEEK_API_KEY` | 开关默认关闭，开启时需要密钥。关闭不影响查看、恢复和下载 |
 | `PORT`、`STATIC_DIR` | 默认端口 8080，源码启动默认使用 `../web/out`。容器内的静态目录为 `/app/public` |
-| `VISITOR_DAILY_LIMIT`、`IP_DAILY_LIMIT` | 按访客每日 8 次，同一网络来源每日 24 次 |
+| `VISITOR_DAILY_LIMIT`、`IP_DAILY_LIMIT` | 按访客每日 16 次，同一网络来源每日 24 次。页面显示访客和共享额度中最少的剩余次数 |
 | `GLOBAL_DAILY_LIMIT`、`GLOBAL_TOTAL_LIMIT` | 全站每日 40 次，累计 120 次。每日额度按北京时间零点更新 |
 
 每次新受理任务用一次额度，含补充、追问和未能生成的任务。同一操作重放、查看、恢复和下载不扣次。每个项目最多一个在途任务，整个实例最多同时执行三个任务，单任务上限 120 秒。浏览器断线后先查询已有进度，后台不自动重试模型调用。

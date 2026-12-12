@@ -19,7 +19,7 @@ services:
       - key: GENERATION_ENABLED
         value: "true"
       - key: VISITOR_DAILY_LIMIT
-        value: "8"
+        value: "16"
       - key: IP_DAILY_LIMIT
         value: "24"
       - key: GLOBAL_DAILY_LIMIT

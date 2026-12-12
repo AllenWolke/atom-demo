@@ -10,6 +10,11 @@ import (
 )
 
 type Limits struct{ Visitor, IP, Daily, Total int }
+
+func defaultLimits() Limits {
+	return Limits{Visitor: 16, IP: 24, Daily: 40, Total: 120}
+}
+
 type Config struct {
 	DatabaseURL, Origin, Key, Salt, StaticDir, Port string
 	Enabled, Render                                 bool
@@ -19,7 +24,7 @@ type Config struct {
 func (cfg Config) CanGenerate() bool { return cfg.Enabled && cfg.Key != "" }
 func LoadConfig() (Config, error) {
 	get := func(k string) string { return strings.TrimSpace(os.Getenv(k)) }
-	cfg := Config{DatabaseURL: get("DATABASE_URL"), Origin: strings.TrimRight(get("APP_ORIGIN"), "/"), Key: get("DEEPSEEK_API_KEY"), Salt: get("QUOTA_SALT"), StaticDir: get("STATIC_DIR"), Port: get("PORT"), Enabled: get("GENERATION_ENABLED") == "true", Render: get("RENDER") == "true", Limits: Limits{8, 24, 40, 120}}
+	cfg := Config{DatabaseURL: get("DATABASE_URL"), Origin: strings.TrimRight(get("APP_ORIGIN"), "/"), Key: get("DEEPSEEK_API_KEY"), Salt: get("QUOTA_SALT"), StaticDir: get("STATIC_DIR"), Port: get("PORT"), Enabled: get("GENERATION_ENABLED") == "true", Render: get("RENDER") == "true", Limits: defaultLimits()}
 	if cfg.Port == "" {
 		cfg.Port = "8080"
 	}

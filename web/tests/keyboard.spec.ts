@@ -82,7 +82,7 @@ for (const size of sizes) {
     }
     try {
       await p.goto(baseURL + "/")
-      await expect(p.locator(".quota strong")).toHaveText("8")
+      await expect(p.locator(".quota strong")).toHaveText("16")
       const metrics = await p.evaluate(() => [
         outerWidth,
         outerHeight,

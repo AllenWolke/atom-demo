@@ -132,7 +132,7 @@ test("OpenAPI 3.1 • all 10 operations, replay, quota, error and isolation", as
   expect((await post(restore, back, 200)).number).toBe(3)
   await post(restore, { ...back, requestId: randomUUID() }, 409)
   expect((await get(path)).versions).toHaveLength(3)
-  expect((await post(sess, {}, 200)).quota.remaining).toBe(6)
+  expect((await post(sess, {}, 200)).quota.remaining).toBe(14)
   const other = await playwright.request.newContext({ baseURL: origin })
   await verify(other, "POST", sess, 200, {})
   expect((await verify(other, "GET", root, 200)).items).toHaveLength(0)
@@ -156,9 +156,17 @@ test("OpenAPI 3.1 • all 10 operations, replay, quota, error and isolation", as
     expect(result.status).toBe(status)
     expect(result.modelCalls).toBe(1)
   }
+  expect((await post(sess, {}, 200)).quota.remaining).toBe(8)
+  for (let i = 9; i <= 16; i++) {
+    const next = { requestId: randomUUID(), baseVersion: 3, prompt: "只解释" }
+    const job = await post(runs, next, 202)
+    expect((await finish(job.id)).status).toBe("unsupported")
+    expect((await post(sess, {}, 200)).quota.remaining).toBe(16 - i)
+    if (i === 16) expect((await post(runs, next, 200)).id).toBe(job.id)
+  }
   const p3 = { requestId: randomUUID(), baseVersion: 3, prompt: "继续修改" }
   expect((await post(runs, p3, 429)).code).toBe("DAILY_LIMIT")
-  expect((await get(path)).runs).toHaveLength(8)
+  expect((await get(path)).runs).toHaveLength(16)
   expect((await post(restore, { ...back, requestId: randomUUID(), baseVersion: 3 }, 201)).number).toBe(4)
   expect((await get(versions + "4")).html).toBe(v1.html)
   await verify(r, "GET", root, 401, undefined, { cookie: "__Host-atom_sid=expired" })

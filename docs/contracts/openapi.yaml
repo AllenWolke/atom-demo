@@ -79,7 +79,7 @@ paths:
                 expiresAt: '2027-01-11T07:30:00Z'
                 generationEnabled: true
                 quota:
-                  remaining: 8
+                  remaining: 16
                   resetsAt: '2026-12-12T16:00:00Z'
                   lifetimeExhausted: false
         '400':
