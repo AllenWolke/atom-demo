@@ -2,7 +2,7 @@
 
 用自己的话描述一个小工具或单页网站，在浏览器里试用、追问修改、回看版本，再下载成一个可以离线打开的 HTML 文件。
 
-[打开 Atom Studio](https://atom-studio-demo.onrender.com) · [查看接口](docs/contracts/openapi.yaml) · [查看数据模型](docs/contracts/schema.sql)
+[打开 Atom Studio](https://atom-studio-demo.onrender.com) · [项目说明与实测结果](PROJECT.md) · [查看接口](docs/contracts/openapi.yaml) · [查看数据模型](docs/contracts/schema.sql)
 
 演示站采用免费实例，休眠后的第一次打开可能需要约一分钟。生成额度有限，请先用不含个人信息的小需求试用。
 
