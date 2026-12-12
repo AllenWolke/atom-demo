@@ -76,9 +76,11 @@ export TEST_DATABASE_URL="$DATABASE_URL"
 docker build -t atom-studio .
 ```
 
-端到端测试默认使用本机 Chrome，需空闲端口 8787。也可以在 `web` 目录运行 `npx playwright install chromium`，用 `PW_CHANNEL=chromium npm run test:e2e`。浏览器测试通过 `go test` 启动独立的可控模型，覆盖接口契约、保存与版本、隔离、重复提交、断线、异常、键盘和窄屏。正式服务不含这个测试入口。不配置 `TEST_DATABASE_URL` 时 Go 仍会执行单元测试，数据库集成测试将跳过。
+端到端测试默认使用本机 Chrome，需空闲端口 8787。也可以在 `web` 目录运行 `npx playwright install chromium`，用 `PW_CHANNEL=chromium npm run test:e2e`。浏览器覆盖 14 条流程。其中四条只使用键盘，在桌面、390 与 320 像素窗口，以及临时浏览器配置的 200% 页面缩放下，依次验证澄清、生成、预览、追问、回看、恢复和异常返回。缩放检查断言实际设备像素比及可用宽度。若当前 Chromium 不支持该配置，测试会明确失败。
 
-[接口定义](docs/contracts/openapi.yaml)包含 10 个 HTTP 操作。[数据库定义](docs/contracts/schema.sql)包含 5 张业务表，迁移记录另表保存。`GET /healthz` 检查进程，`GET /readyz` 检查数据库及必要结构。两者均不调用模型。
+浏览器测试通过 `go test` 启动独立的可控模型，覆盖接口契约、保存与版本、隔离、重复提交、断线、异常、键盘和窄屏。正式服务不含这个测试入口。不配置 `TEST_DATABASE_URL` 时 Go 仍会执行单元测试，数据库集成测试将跳过。
+
+[接口定义](docs/contracts/openapi.yaml)包含 10 个 HTTP 操作。[数据库定义](docs/contracts/schema.sql)包含 5 张业务表，迁移记录另表保存。`GET /healthz` 检查进程，`GET /readyz` 检查数据库及必要结构。两者均不调用模型。Render 开启生成时，服务启动后单独请求一次 DeepSeek 的模型列表，只在服务端记录状态码、目标模型是否列出与配置格式是否正常。该检查不发送生成任务。
 
 可使用 [Render 蓝图](render.yaml)部署单个免费 Docker Web Service，数据库另配 Neon PostgreSQL。蓝图对应公开演示站，已开启真实生成。自行部署前建议先在副本将 `GENERATION_ENABLED` 改为 `false`，在服务端私密配置填好数据库和模型凭据，确认健康检查与地址后再改为 `true`。免费实例休眠后首访有额外等待。托管额度和模型费用独立。
 
