@@ -2,6 +2,10 @@
 
 用自己的话描述一个小工具或单页网站，在浏览器里试用、追问修改、回看版本，再下载成一个可以离线打开的 HTML 文件。
 
+[打开 Atom Studio](https://atom-studio-demo.onrender.com) · [查看接口](docs/contracts/openapi.yaml) · [查看数据模型](docs/contracts/schema.sql)
+
+演示站采用免费实例，休眠后的第一次打开可能需要约一分钟。生成额度有限，请先用不含个人信息的小需求试用。
+
 ## 试一试
 
 1. 打开工作台。选一个示例，或输入“做一个读书清单，能添加书名、标记读完、删除书籍并统计未读本数，初始为空”。
@@ -76,7 +80,7 @@ docker build -t atom-studio .
 
 [接口定义](docs/contracts/openapi.yaml)包含 10 个 HTTP 操作。[数据库定义](docs/contracts/schema.sql)包含 5 张业务表，迁移记录另表保存。`GET /healthz` 检查进程，`GET /readyz` 检查数据库及必要结构。两者均不调用模型。
 
-可使用 [Render 蓝图](render.yaml)部署单个免费 Docker Web Service，数据库另配 Neon PostgreSQL。先在服务端的私密配置填好数据库和模型凭据，确认健康检查与地址，再将 `GENERATION_ENABLED` 调为 `true`。免费实例休眠后首访有额外等待。托管额度和模型费用独立。
+可使用 [Render 蓝图](render.yaml)部署单个免费 Docker Web Service，数据库另配 Neon PostgreSQL。蓝图对应公开演示站，已开启真实生成。自行部署前建议先在副本将 `GENERATION_ENABLED` 改为 `false`，在服务端私密配置填好数据库和模型凭据，确认健康检查与地址后再改为 `true`。免费实例休眠后首访有额外等待。托管额度和模型费用独立。
 
 ## 继续投入时的顺序
 
